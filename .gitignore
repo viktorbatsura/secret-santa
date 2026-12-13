@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.dev.vars
+
+# Real participants and photos never go to the public repository
+worker/participants.json
+worker/photos/*
+!worker/photos/.gitkeep

@@ -1,0 +1,12 @@
+{
+  "adminId": "olena",
+  "participants": [
+    { "id": "olena", "name": "Олена", "username": "olena_username", "photo": "olena.jpg" },
+    { "id": "petro", "name": "Петро", "username": "petro_username", "photo": "petro.jpg" },
+    { "id": "iryna", "name": "Ірина", "username": "iryna_username", "photo": "iryna.jpg" },
+    { "id": "taras", "name": "Тарас", "username": "taras_username", "photo": "taras.jpg" }
+  ],
+  "exclusions": [
+    ["olena", "petro"]
+  ]
+}
