@@ -1,7 +1,6 @@
 // Visual effects: snow, confetti, coins, toasts, garland, flying sleigh, countdown, haptics.
 
 let tg = null;
-export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function setTelegram(webApp) {
   tg = webApp;
@@ -32,7 +31,6 @@ function fitCanvas(canvas) {
 let snowBurst = () => {};
 
 export function initSnow(canvas) {
-  if (reducedMotion) return;
   let ctx = fitCanvas(canvas);
   const count = Math.min(90, Math.round((window.innerWidth * window.innerHeight) / 8000));
   const flakes = Array.from({ length: count }, () => newFlake(true));
@@ -118,7 +116,7 @@ export function initConfetti(canvas) {
 }
 
 export function confetti({ x = window.innerWidth / 2, y = window.innerHeight / 3, count = 120, spread = 1 } = {}) {
-  if (!fxCtx || reducedMotion) return;
+  if (!fxCtx) return;
   for (let i = 0; i < count; i++) {
     // spread 1 = upper half-circle, 2 = all directions
     const angle = -Math.PI / 2 + rand(-1, 1) * (Math.PI / 2) * spread;
@@ -175,7 +173,6 @@ function confettiFrame() {
 // ---------- Coins and toasts ----------
 
 export function coinRain(count = 16) {
-  if (reducedMotion) return;
   for (let i = 0; i < count; i++) {
     const coin = document.createElement('span');
     coin.className = 'coin';
@@ -268,7 +265,6 @@ export function initGarland(root) {
 // ---------- Flying sleigh ----------
 
 export function initSleigh(lane, onCatch) {
-  if (reducedMotion) return;
   function launch() {
     const sleigh = document.createElement('button');
     sleigh.className = 'sleigh';

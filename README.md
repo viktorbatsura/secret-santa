@@ -97,6 +97,14 @@ https://secret-santa.<что-то>.workers.dev/setup?secret=<твой WEBHOOK_SE
   npx wrangler d1 execute secret-santa --remote --command "DELETE FROM kv WHERE key = 'circle'; UPDATE members SET revealed_at = NULL;"
   ```
 
+- **Полный сброс после своей проверки** (новая жеребьёвка, анкеты, значки и счётчики с нуля; кто уже нажимал Start, остаётся привязан):
+
+  ```powershell
+  npx wrangler d1 execute secret-santa --remote --command "DELETE FROM kv WHERE key = 'circle'; UPDATE members SET revealed_at = NULL; DELETE FROM wishlists; DELETE FROM events;"
+  ```
+
+  Значки, которые ты уже видел, телефон помнит, поэтому всплывающего сообщения о них второй раз не будет. На подсчёт это не влияет.
+
 - **Логи Worker:** `npx wrangler tail`.
 
 ## Тесты

@@ -212,7 +212,7 @@ async function typeText(el, value) {
   const chars = [...value];
   for (let i = 0; i < chars.length; i++) {
     el.textContent += chars[i];
-    if (!fx.reducedMotion) await fx.sleep(18);
+    await fx.sleep(18);
   }
 }
 

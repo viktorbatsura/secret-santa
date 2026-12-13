@@ -531,7 +531,3 @@ dd { margin: 2px 0 0; color: var(--muted); white-space: pre-wrap; }
 @keyframes toast-in { from { transform: translateY(-30px) scale(0.9); opacity: 0; } }
 @keyframes toast-out { to { transform: translateY(-20px); opacity: 0; } }
 
-/* ---------- Calm mode ---------- */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-}
