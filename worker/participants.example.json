@@ -1,12 +1,20 @@
 {
   "adminId": "olena",
   "participants": [
-    { "id": "olena", "name": "Олена", "username": "olena_username", "photo": "olena.jpg" },
+    {
+      "id": "olena", "name": "Олена", "username": "olena_username", "photo": "olena.jpg",
+      "title": "Головна інспекторка подарунків",
+      "facts": ["Може з’їсти три олів’є за вечір", "Знає всі пісні з «Сам удома»"]
+    },
     { "id": "petro", "name": "Петро", "username": "petro_username", "photo": "petro.jpg" },
     { "id": "iryna", "name": "Ірина", "username": "iryna_username", "photo": "iryna.jpg" },
     { "id": "taras", "name": "Тарас", "username": "taras_username", "photo": "taras.jpg" }
   ],
   "exclusions": [
     ["olena", "petro"]
-  ]
+  ],
+  "donate": {
+    "url": "https://send.monobank.ua/jar/XXXXXXXXXX",
+    "photo": "donate.jpg"
+  }
 }

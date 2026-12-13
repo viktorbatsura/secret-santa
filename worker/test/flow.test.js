@@ -17,6 +17,7 @@ class FakeD1 {
     this.kv = new Map();
     this.members = new Map();
     this.wishlists = new Map();
+    this.events = new Map();
   }
   prepare(sql) {
     const db = this;
@@ -62,6 +63,14 @@ class FakeD1 {
       this.wishlists.set(pid, { pid, likes, dislikes, hobbies, size, other, updated_at });
       return { meta: { changes: 1 } };
     }
+    if (sql.startsWith('INSERT INTO events')) {
+      const key = `${a[0]}|${a[1]}`;
+      const row = this.events.get(key) || { pid: a[0], kind: a[1], count: 0 };
+      row.count = Math.min(row.count + 1, 1000);
+      this.events.set(key, row);
+      return { meta: { changes: 1 } };
+    }
+    if (sql === 'SELECT pid, kind, count FROM events') return { results: [...this.events.values()].map(copy) };
     throw new Error('FakeD1: unexpected SQL ' + sql);
   }
 }
@@ -82,7 +91,7 @@ const env = {
   ALLOWED_ORIGINS: 'https://viktorbatsura.github.io',
   ASSETS: {
     fetch: async (req) =>
-      new URL(req.url).pathname === '/viktor.jpg'
+      ['/viktor.jpg', '/yana.jpeg', '/donate.jpg'].includes(new URL(req.url).pathname)
         ? new Response('IMG', { headers: { 'Content-Type': 'image/jpeg' } })
         : new Response('missing', { status: 404 }),
   },
@@ -227,10 +236,42 @@ test('someone else using a taken username is refused; a renamed member is still 
   assert.equal(me.data.me.id, 'artem');
 });
 
-test('photos are only served to participants', async () => {
+test('photos are only served to participants, any common extension works', async () => {
   assert.equal((await call('GET', '/api/photo/viktor', users.yana)).status, 200);
   assert.equal((await call('GET', '/api/photo/viktor', stranger)).status, 403);
-  assert.equal((await call('GET', '/api/photo/yana', users.yana)).status, 404);
+  assert.equal((await call('GET', '/api/photo/yana', users.yana)).status, 200, 'yana.jpeg found');
+  assert.equal((await call('GET', '/api/photo/donate', users.yana)).status, 200);
+  assert.equal((await call('GET', '/api/photo/bohdan', users.yana)).status, 404);
+  assert.equal((await call('GET', '/api/photo/nobody', users.yana)).status, 404);
+});
+
+test('badges: first and last to draw, full wishlist, events', async () => {
+  let me = (await call('GET', '/api/me', users.viktor)).data;
+  assert.ok(me.badges.includes('fastest'), 'Viktor drew first');
+  assert.ok(me.badgeCatalog.length >= 8);
+  assert.equal((await call('GET', '/api/me', users.bohdan)).data.badges.includes('turtle'), true, 'Bohdan drew last');
+
+  // Yana has likes and dislikes but no hobbies yet
+  assert.equal((await call('GET', '/api/me', users.yana)).data.badges.includes('anketa'), false);
+  const saved = await call('PUT', '/api/wishlist', users.yana, { likes: 'Кава <3', dislikes: 'Шоколад', hobbies: 'Йога', size: 'S' });
+  assert.ok(saved.data.badges.includes('anketa'));
+
+  const donated = await call('POST', '/api/event', users.dmytro, { kind: 'donate' });
+  assert.ok(donated.data.badges.includes('patron'));
+  for (let i = 0; i < 9; i++) await call('POST', '/api/event', users.dmytro, { kind: 'prediction' });
+  me = (await call('GET', '/api/me', users.dmytro)).data;
+  assert.equal(me.badges.includes('oracle'), false, '9 predictions are not enough');
+  assert.ok((await call('POST', '/api/event', users.dmytro, { kind: 'prediction' })).data.badges.includes('oracle'));
+  assert.equal((await call('POST', '/api/event', users.dmytro, { kind: 'hack' })).status, 400);
+  assert.equal((await call('POST', '/api/event', users.dmytro, { kind: 'constructor' })).status, 400);
+});
+
+test('hall of fame lists everybody without gift pairs', async () => {
+  const hall = await call('GET', '/api/hall', users.artem);
+  assert.equal(hall.data.rows.length, 7);
+  assert.ok(hall.data.rows.every((r) => !('recipient' in r)));
+  assert.ok(hall.data.rows.every((r) => typeof r.title === 'string' && Array.isArray(r.facts)));
+  assert.ok(hall.data.rows.find((r) => r.id === 'dmytro').badges.includes('patron'));
 });
 
 test('setup registers the webhook and the menu button', async () => {

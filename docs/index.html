@@ -6,15 +6,28 @@
   <meta name="robots" content="noindex">
   <title>Таємний Санта</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
-  <script src="app.js" defer></script>
+  <script type="module" src="js/app.js"></script>
 </head>
 <body>
+  <div class="sky" aria-hidden="true">
+    <div class="moon"></div>
+    <div class="stars"></div>
+  </div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div id="garland" class="garland"></div>
+  <div id="sleigh-lane" class="sleigh-lane"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
   <main id="app">
     <section id="screen-loading" class="screen active">
-      <div class="spinner" aria-hidden="true"></div>
-      <p class="muted">Завантаження…</p>
+      <div class="loader" aria-hidden="true">🎁</div>
+      <p class="muted" id="loading-text"></p>
     </section>
 
     <section id="screen-error" class="screen">
@@ -26,36 +39,40 @@
 
     <section id="screen-main" class="screen">
       <header class="hello">
-        <div class="avatar small" id="me-avatar"></div>
-        <div>Привіт, <b id="me-name"></b>! 🎄</div>
+        <button class="avatar-wrap" id="me-avatar-wrap" type="button" aria-label="Моя аватарка">
+          <span class="avatar small" id="me-avatar"></span>
+        </button>
+        <div class="hello-name">Привіт, <b id="me-name"></b>! 🎄</div>
       </header>
+      <div class="countdown" id="countdown"></div>
 
       <nav class="tabs" role="tablist">
-        <button class="tab-button" data-tab="gift" role="tab">🎁 Кому дарую</button>
-        <button class="tab-button" data-tab="anketa" role="tab">✍️ Моя анкета</button>
-        <button class="tab-button" data-tab="admin" role="tab" hidden>🛠 Адмінка</button>
+        <button class="tab-button" data-tab="gift" role="tab">🎁 Дарую</button>
+        <button class="tab-button" data-tab="anketa" role="tab">✍️ Анкета</button>
+        <button class="tab-button" data-tab="people" role="tab">👥 Ми</button>
+        <button class="tab-button" data-tab="badges" role="tab">🏆 Значки</button>
+        <button class="tab-button tab-admin" data-tab="admin" role="tab" hidden aria-label="Адмінка">🛠</button>
       </nav>
 
       <div class="tab" id="tab-gift">
-        <div class="card center" id="draw-box">
-          <div class="avatar big mystery" id="draw-avatar">🎁</div>
-          <div class="draw-name" id="draw-name">Хто ж це буде?</div>
-          <button class="button" id="draw-button">🎄 Витягнути ім’я</button>
-          <p class="muted small-text" id="draw-note">Ім’я витягується один раз і назавжди 🤫</p>
+        <div id="gift-main"></div>
+
+        <div class="card prediction-card">
+          <button class="crystal" id="crystal" type="button" aria-label="Ще одне передбачення">🔮</button>
+          <div class="prediction-body">
+            <h2>Передбачення на 2027</h2>
+            <p id="prediction-text"></p>
+          </div>
+          <button class="button small ghost" id="prediction-next" type="button">Ще одне ✨</button>
         </div>
 
-        <div id="result-box" hidden>
-          <div class="card center">
-            <p class="muted">Ти даруєш подарунок</p>
-            <div class="avatar big" id="result-avatar"></div>
-            <div class="draw-name" id="result-name"></div>
-            <p class="muted small-text">Нагадування з ім’ям уже чекає в чаті з ботом 🤫</p>
-          </div>
-          <div class="card">
-            <h2>💡 Анкета</h2>
-            <dl id="result-wishlist"></dl>
-            <p class="muted" id="result-wishlist-empty">Анкету ще не заповнено. Щойно її заповнять — бот надішле тобі підказку.</p>
-          </div>
+        <div class="card donate-card">
+          <div class="donate-photo" id="donate-photo">🚗⛽</div>
+          <h2>Підтримай бідного програміста</h2>
+          <p class="muted">100-й бензин нині дорогий ⛽ А програмісту ще до вас на свято доїхати.</p>
+          <div class="progress"><span id="donate-bar"></span></div>
+          <p class="small-text muted" id="donate-progress-text">Зібрано: 3% бака і жменька моральної підтримки</p>
+          <button class="button gold" id="donate-button" type="button">⛽ Задонатити на бензин</button>
         </div>
       </div>
 
@@ -69,6 +86,22 @@
         </form>
       </div>
 
+      <div class="tab" id="tab-badges">
+        <div class="card">
+          <h2>🏆 Мої значки</h2>
+          <p class="muted" id="badge-count"></p>
+          <div class="badge-grid" id="my-badges"></div>
+        </div>
+      </div>
+
+      <div class="tab" id="tab-people">
+        <div class="people-head">
+          <h2>👥 Наша компанія</h2>
+          <p class="muted small-text">Натисни на когось, щоб побачити факти й значки</p>
+        </div>
+        <div class="people-grid" id="people-grid"></div>
+      </div>
+
       <div class="tab" id="tab-admin">
         <div class="card">
           <h2>🛠 Адмінка</h2>
@@ -79,5 +112,18 @@
       </div>
     </section>
   </main>
+
+  <div class="sheet-backdrop" id="person-sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-name">
+      <button class="sheet-close" id="sheet-close" type="button" aria-label="Закрити">✕</button>
+      <div class="sheet-photo" id="sheet-photo"></div>
+      <h2 class="sheet-name" id="sheet-name"></h2>
+      <p class="sheet-title" id="sheet-title"></p>
+      <h3>🤫 Факти</h3>
+      <ul class="sheet-facts" id="sheet-facts"></ul>
+      <h3>🏆 Значки</h3>
+      <div class="sheet-badges" id="sheet-badges"></div>
+    </div>
+  </div>
 </body>
 </html>

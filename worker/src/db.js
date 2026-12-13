@@ -27,6 +27,14 @@ export async function ensureSchema(DB) {
         updated_at TEXT NOT NULL
       )`,
     ),
+    DB.prepare(
+      `CREATE TABLE IF NOT EXISTS events (
+        pid TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        count INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (pid, kind)
+      )`,
+    ),
   ]);
   schemaReady = true;
 }
@@ -87,6 +95,20 @@ export async function getWishlist(DB, pid) {
 
 export async function allWishlists(DB) {
   const { results } = await DB.prepare('SELECT * FROM wishlists').all();
+  return results;
+}
+
+export async function bumpEvent(DB, pid, kind) {
+  await DB.prepare(
+    `INSERT INTO events (pid, kind, count) VALUES (?1, ?2, 1)
+     ON CONFLICT(pid, kind) DO UPDATE SET count = MIN(count + 1, 1000)`,
+  )
+    .bind(pid, kind)
+    .run();
+}
+
+export async function allEvents(DB) {
+  const { results } = await DB.prepare('SELECT pid, kind, count FROM events').all();
   return results;
 }
 

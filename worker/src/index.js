@@ -2,7 +2,8 @@
 import { CONFIG } from './config.js';
 import { verifyInitData } from './auth.js';
 import { handleUpdate } from './bot.js';
-import { identify, playerState, reveal, saveWishlist, adminRows } from './game.js';
+import { identify, playerState, reveal, saveWishlist, adminRows, hallOfFame, recordEvent } from './game.js';
+import { DONATE_ID, photoCandidates } from './participants.js';
 import { callTelegram } from './telegram.js';
 
 export default {
@@ -72,6 +73,11 @@ async function onApi(request, env, url, cors) {
   if (route === 'GET /api/me') return json(await playerState(env, player), 200, cors);
   if (route === 'POST /api/reveal') return json(await reveal(env, player), 200, cors);
   if (route === 'PUT /api/wishlist') return json(await saveWishlist(env, player, await readJson(request)), 200, cors);
+  if (route === 'GET /api/hall') return json({ rows: await hallOfFame(env) }, 200, cors);
+  if (route === 'POST /api/event') {
+    const result = await recordEvent(env, player, String((await readJson(request)).kind || ''));
+    return result ? json(result, 200, cors) : json({ error: 'unknown_event' }, 400, cors);
+  }
   if (route === 'GET /api/admin') {
     if (player.id !== CONFIG.adminId) return json({ error: 'forbidden' }, 403, cors);
     return json({ rows: await adminRows(env) }, 200, cors);
@@ -83,18 +89,23 @@ async function onApi(request, env, url, cors) {
 }
 
 // Photos live in worker/photos and are only handed out to signed-in participants.
+// "viktor" finds viktor.jpg, viktor.jpeg, viktor.png or viktor.webp; "donate" is the joke card.
 async function photo(request, env, id, cors) {
-  const person = CONFIG.byId.get(id);
-  if (!person?.photo) return new Response(null, { status: 404, headers: cors });
-  const asset = await env.ASSETS.fetch(new Request(new URL(`/${encodeURIComponent(person.photo)}`, request.url)));
-  if (!asset.ok) return new Response(null, { status: 404, headers: cors });
-  return new Response(asset.body, {
-    headers: {
-      ...cors,
-      'Content-Type': asset.headers.get('Content-Type') || 'image/jpeg',
-      'Cache-Control': 'private, max-age=3600',
-    },
-  });
+  const configured = id === DONATE_ID ? CONFIG.donate.photo : CONFIG.byId.get(id)?.photo;
+  if (id !== DONATE_ID && !CONFIG.byId.has(id)) return new Response(null, { status: 404, headers: cors });
+
+  for (const name of photoCandidates(id, configured)) {
+    const asset = await env.ASSETS.fetch(new Request(new URL(`/${encodeURIComponent(name)}`, request.url)));
+    if (!asset.ok) continue;
+    return new Response(asset.body, {
+      headers: {
+        ...cors,
+        'Content-Type': asset.headers.get('Content-Type') || 'image/jpeg',
+        'Cache-Control': 'private, max-age=3600',
+      },
+    });
+  }
+  return new Response(null, { status: 404, headers: cors });
 }
 
 function corsHeaders(request, env) {

@@ -4,6 +4,7 @@ import * as db from './db.js';
 import { makeCircle, isValidCircle } from './draw.js';
 import { sendMessage } from './telegram.js';
 import { T, hasAnyWish } from './texts.js';
+import { BADGES, EVENTS, computeBadges } from './badges.js';
 
 const MAX_FIELD_LENGTH = 500;
 
@@ -47,6 +48,9 @@ export async function playerState(env, player) {
     revealed,
     recipient: null,
     myWishlist: publicWishlist(await db.getWishlist(env.DB, player.id)),
+    badges: (await allBadges(env)).get(player.id) || [],
+    badgeCatalog: BADGES,
+    donateUrl: CONFIG.donate.url,
   };
   if (revealed) {
     const circle = await getOrCreateCircle(env);
@@ -80,7 +84,11 @@ export async function saveWishlist(env, player, body) {
     await db.putWishlist(env.DB, player.id, wishlist);
     await notifySanta(env, player, wishlist);
   }
-  return { ok: true, myWishlist: publicWishlist(await db.getWishlist(env.DB, player.id)) };
+  return {
+    ok: true,
+    myWishlist: publicWishlist(await db.getWishlist(env.DB, player.id)),
+    badges: (await allBadges(env)).get(player.id) || [],
+  };
 }
 
 // The Santa gets a hint only once they know their name; otherwise the hint
@@ -97,6 +105,7 @@ export async function adminRows(env) {
   const circle = await getOrCreateCircle(env);
   const members = new Map((await db.allMembers(env.DB)).map((m) => [m.pid, m]));
   const wishlists = new Map((await db.allWishlists(env.DB)).map((w) => [w.pid, w]));
+  const badges = await allBadges(env);
   return CONFIG.list.map((p) => {
     const member = members.get(p.id);
     return {
@@ -106,6 +115,35 @@ export async function adminRows(env) {
       revealedAt: member?.revealed_at || null,
       hasWishlist: hasAnyWish(wishlists.get(p.id)),
       recipient: publicPerson(CONFIG.byId.get(circle[p.id])),
+      badges: badges.get(p.id) || [],
     };
   });
+}
+
+// ---------- Badges ----------
+
+export async function allBadges(env) {
+  const [members, wishlists, events] = await Promise.all([
+    db.allMembers(env.DB),
+    db.allWishlists(env.DB),
+    db.allEvents(env.DB),
+  ]);
+  return computeBadges(CONFIG.ids, members, wishlists, events);
+}
+
+// The "Ми" section: everybody's title, facts and badges, without any gift pairs.
+export async function hallOfFame(env) {
+  const badges = await allBadges(env);
+  return CONFIG.list.map((p) => ({
+    ...publicPerson(p),
+    title: p.title,
+    facts: p.facts,
+    badges: badges.get(p.id) || [],
+  }));
+}
+
+export async function recordEvent(env, player, kind) {
+  if (!Object.hasOwn(EVENTS, kind)) return null;
+  await db.bumpEvent(env.DB, player.id, kind);
+  return { badges: (await allBadges(env)).get(player.id) || [] };
 }
